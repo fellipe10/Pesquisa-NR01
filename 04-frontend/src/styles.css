@@ -1,0 +1,716 @@
+* { box-sizing: border-box; }
+
+body {
+  margin: 0;
+  font-family: -apple-system, "Segoe UI", Roboto, Arial, sans-serif;
+  background: #f4f5f7;
+  color: #1f2430;
+}
+
+.app-shell {
+  min-height: 100vh;
+  display: flex;
+  flex-direction: column;
+}
+
+.app-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background: #1f2937;
+  color: #fff;
+  padding: 12px 24px;
+}
+
+.app-header .brand {
+  color: #fff;
+  font-weight: 600;
+  text-decoration: none;
+  font-size: 18px;
+}
+
+.user-box {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  font-size: 14px;
+}
+
+.user-box button {
+  background: transparent;
+  border: 1px solid #6b7280;
+  color: #fff;
+  padding: 4px 10px;
+  border-radius: 4px;
+  cursor: pointer;
+}
+
+.app-content {
+  flex: 1;
+  padding: 24px;
+  max-width: 960px;
+  width: 100%;
+  margin: 0 auto;
+}
+
+.card {
+  background: #fff;
+  border: 1px solid #e2e4e9;
+  border-radius: 8px;
+  padding: 20px;
+  margin-bottom: 20px;
+}
+
+.center-box {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  background: #f4f5f7;
+}
+
+.center-box .card {
+  width: 360px;
+}
+
+label {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  font-size: 13px;
+  color: #4b5563;
+  margin-bottom: 12px;
+}
+
+input, select, textarea {
+  padding: 8px 10px;
+  border: 1px solid #d1d5db;
+  border-radius: 4px;
+  font-size: 14px;
+}
+
+button {
+  background: #2563eb;
+  color: #fff;
+  border: none;
+  padding: 10px 16px;
+  border-radius: 4px;
+  cursor: pointer;
+  font-size: 14px;
+}
+
+button:disabled {
+  opacity: 0.6;
+  cursor: not-allowed;
+}
+
+.muted {
+  color: #6b7280;
+  font-size: 13px;
+}
+
+.error-msg {
+  background: #fee2e2;
+  color: #991b1b;
+  padding: 10px 12px;
+  border-radius: 4px;
+  margin-bottom: 12px;
+  font-size: 14px;
+}
+
+.data-table {
+  width: 100%;
+  border-collapse: collapse;
+  margin-bottom: 16px;
+}
+
+.data-table th, .data-table td {
+  text-align: left;
+  padding: 8px 10px;
+  border-bottom: 1px solid #eef0f3;
+  font-size: 14px;
+}
+
+.form-row {
+  display: flex;
+  gap: 12px;
+  align-items: flex-end;
+  flex-wrap: wrap;
+}
+
+.form-row label {
+  margin-bottom: 0;
+}
+
+.inline-form h2 {
+  margin-top: 0;
+}
+
+.simple-list {
+  list-style: none;
+  padding: 0;
+  margin: 0 0 12px;
+}
+
+.simple-list li {
+  padding: 4px 0;
+  border-bottom: 1px solid #f1f2f4;
+}
+
+.checkbox-label {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+}
+
+.link-token {
+  font-size: 12px;
+  background: #f1f5f9;
+  padding: 2px 6px;
+  border-radius: 4px;
+}
+
+.kpi-row {
+  display: flex;
+  gap: 24px;
+}
+
+.kpi {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  flex: 1;
+}
+
+.kpi-valor {
+  font-size: 28px;
+  font-weight: 700;
+}
+
+.kpi-label {
+  font-size: 13px;
+  color: #6b7280;
+}
+
+.kpi-sub {
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.barra-row {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  margin-bottom: 10px;
+}
+
+.barra-label {
+  width: 220px;
+  font-size: 13px;
+}
+
+.barra-track {
+  flex: 1;
+  background: #eef0f3;
+  border-radius: 4px;
+  height: 14px;
+  overflow: hidden;
+}
+
+.barra-fill {
+  height: 100%;
+  transition: width 0.3s ease;
+}
+
+.barra-valor {
+  width: 40px;
+  text-align: right;
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.public-form-wrapper {
+  max-width: 720px;
+  margin: 0 auto;
+  padding: 24px 16px;
+}
+
+.bloco-fieldset {
+  border: 1px solid #e2e4e9;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.bloco-fieldset legend {
+  font-weight: 600;
+  padding: 0 8px;
+}
+
+.pergunta-item {
+  margin-bottom: 16px;
+}
+
+.pergunta-texto {
+  font-size: 14px;
+  margin-bottom: 6px;
+}
+
+.opcoes-row {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.opcao-label {
+  flex-direction: row;
+  align-items: center;
+  gap: 6px;
+  font-size: 13px;
+}
+
+/* ---- Menu lateral (sanduiche) da empresa ---- */
+.empresa-shell {
+  display: flex;
+  align-items: flex-start;
+  gap: 24px;
+  min-height: calc(100vh - 96px);
+}
+
+.empresa-sidebar {
+  width: 220px;
+  flex-shrink: 0;
+  background: #fff;
+  border: 1px solid #e2e4e9;
+  border-radius: 8px;
+  padding: 12px;
+  position: sticky;
+  top: 24px;
+  transition: width 0.2s ease, padding 0.2s ease;
+}
+
+.empresa-shell.menu-fechado .empresa-sidebar {
+  width: 48px;
+  padding: 12px 8px;
+}
+
+.empresa-shell.menu-fechado .empresa-nav {
+  display: none;
+}
+
+.hamburguer-btn {
+  background: #1f2937;
+  color: #fff;
+  border: none;
+  border-radius: 4px;
+  width: 32px;
+  height: 32px;
+  font-size: 16px;
+  line-height: 1;
+  cursor: pointer;
+  margin-bottom: 12px;
+}
+
+.empresa-nav {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.empresa-nav-voltar {
+  font-size: 13px;
+  color: #6b7280;
+  text-decoration: none;
+  margin-bottom: 8px;
+}
+
+.empresa-nav-titulo {
+  font-weight: 700;
+  font-size: 14px;
+  margin-bottom: 12px;
+  padding-bottom: 8px;
+  border-bottom: 1px solid #eef0f3;
+}
+
+.empresa-nav a {
+  color: #1f2430;
+  text-decoration: none;
+  font-size: 14px;
+  padding: 8px 10px;
+  border-radius: 6px;
+}
+
+.empresa-nav a:hover {
+  background: #f4f5f7;
+}
+
+.empresa-nav a.ativo {
+  background: #2563eb;
+  color: #fff;
+  font-weight: 600;
+}
+
+.empresa-conteudo {
+  flex: 1;
+  min-width: 0;
+}
+
+/* ---- Grafico de pizza (CSS puro, conic-gradient) ---- */
+.pizza-bloco {
+  margin-bottom: 8px;
+}
+
+.pizza-titulo {
+  margin: 0 0 12px;
+  font-size: 15px;
+}
+
+.pizza-corpo {
+  display: flex;
+  align-items: center;
+  gap: 24px;
+  flex-wrap: wrap;
+}
+
+.pizza-grafico {
+  width: 140px;
+  height: 140px;
+  border-radius: 50%;
+  flex-shrink: 0;
+}
+
+.pizza-legenda {
+  list-style: none;
+  padding: 0;
+  margin: 0;
+  font-size: 14px;
+}
+
+.pizza-legenda li {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 4px 0;
+}
+
+.pizza-dot {
+  width: 12px;
+  height: 12px;
+  border-radius: 50%;
+  display: inline-block;
+  flex-shrink: 0;
+}
+
+/* ---- Filtro por departamento no dashboard da pesquisa ---- */
+.secao-header-com-filtro {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 12px;
+  margin-bottom: 12px;
+}
+
+.secao-header-com-filtro h2 {
+  margin: 0;
+}
+
+.filtro-departamento {
+  flex-direction: row;
+  align-items: center;
+  gap: 8px;
+  font-size: 13px;
+  margin-bottom: 0;
+}
+
+/* ---- Grafico lado a lado (barras + pizza) ---- */
+.grafico-lado-a-lado {
+  display: flex;
+  gap: 32px;
+  flex-wrap: wrap;
+  align-items: flex-start;
+}
+
+.grafico-lado-a-lado .grafico-coluna:first-child {
+  flex: 1 1 320px;
+  min-width: 280px;
+}
+
+.grafico-lado-a-lado .grafico-coluna:last-child {
+  flex: 0 1 380px;
+}
+
+/* ---- Filtros da secao "Risco por pergunta" (departamento + pergunta) ---- */
+.filtros-pergunta {
+  display: flex;
+  gap: 16px;
+  flex-wrap: wrap;
+}
+
+.filtros-pergunta select {
+  max-width: 320px;
+}
+
+/* ---- Pizza em layout vertical (grafico em cima, legenda embaixo com texto
+   completo) - usado quando os labels sao longos, ex: pergunta inteira ---- */
+.pizza-corpo-vertical {
+  flex-direction: column;
+  align-items: center;
+}
+
+.pizza-corpo-vertical .pizza-grafico {
+  width: 220px;
+  height: 220px;
+}
+
+.pizza-corpo-vertical .pizza-legenda {
+  width: 100%;
+}
+
+.pizza-corpo-vertical .pizza-legenda li {
+  align-items: flex-start;
+}
+
+.pizza-corpo-vertical .pizza-dot {
+  margin-top: 4px;
+}
+
+/* ---- Formulario publico em 2 etapas (perfil NR-1 + perguntas) ---- */
+.etapa-indicador {
+  font-weight: 600;
+  color: #2563eb;
+  font-size: 13px;
+  text-transform: uppercase;
+  letter-spacing: 0.03em;
+  margin-bottom: 16px;
+}
+
+.form-grid-2col {
+  display: grid;
+  grid-template-columns: repeat(2, 1fr);
+  gap: 4px 16px;
+}
+
+@media (max-width: 560px) {
+  .form-grid-2col {
+    grid-template-columns: 1fr;
+  }
+}
+
+.etapa-acoes {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+}
+
+.btn-secundario {
+  background: #fff;
+  color: #374151;
+  border: 1px solid #d1d5db;
+}
+
+/* ---- Responsividade mobile ----
+   O app foi construido "desktop primeiro". Estas regras cobrem os pontos
+   que mais quebram em tela estreita: cabecalho, menu lateral da empresa,
+   KPIs, tabelas (que nao encolhem bem) e o card de login/formulario
+   publico (que e a tela mais provavel de ser aberta no celular). */
+@media (max-width: 768px) {
+  .app-content {
+    padding: 16px;
+  }
+
+  .app-header {
+    padding: 12px 16px;
+  }
+
+  /* Menu lateral vira uma barra horizontal acima do conteudo em vez de
+     coluna fixa ao lado - do contrario o conteudo fica espremido numa
+     faixa estreita ao lado dos 220px do menu. */
+  .empresa-shell {
+    flex-direction: column;
+    gap: 12px;
+    min-height: auto;
+  }
+
+  .empresa-sidebar {
+    width: 100%;
+    position: static;
+  }
+
+  .empresa-shell.menu-fechado .empresa-sidebar {
+    width: 100%;
+  }
+
+  .kpi-row {
+    flex-wrap: wrap;
+    gap: 16px;
+  }
+
+  .kpi {
+    flex: 1 1 45%;
+  }
+
+  /* Tabelas nao encolhem por conta propria - em vez de espremer colunas
+     ate ficar ilegivel, deixa rolar horizontalmente. */
+  .data-table {
+    display: block;
+    overflow-x: auto;
+    white-space: nowrap;
+  }
+
+  .grafico-lado-a-lado .grafico-coluna:first-child,
+  .grafico-lado-a-lado .grafico-coluna:last-child {
+    flex: 1 1 100%;
+    min-width: 0;
+  }
+
+  /* 7 filtros de segmentacao lado a lado nao cabem em tela estreita - cada
+     um vira uma linha propria, ocupando a largura toda. */
+  .filtros-segmentacao {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .filtros-segmentacao .filtro-departamento {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .filtros-segmentacao select {
+    min-width: 0;
+    width: 100%;
+  }
+}
+
+@media (max-width: 480px) {
+  .center-box .card {
+    width: 100%;
+    max-width: 340px;
+  }
+
+  .kpi {
+    flex: 1 1 100%;
+  }
+
+  .public-form-wrapper {
+    padding: 16px 10px;
+  }
+
+  .bloco-fieldset {
+    padding: 12px;
+  }
+
+  .etapa-acoes {
+    flex-direction: column-reverse;
+    align-items: stretch;
+  }
+
+  .etapa-acoes button {
+    width: 100%;
+  }
+}
+
+.acoes-header-dashboard {
+  display: flex;
+  gap: 12px;
+  flex-wrap: wrap;
+}
+
+/* Link estilizado como botao (ex.: "Ver detalhes por pergunta" no dashboard,
+   que agora navega para uma pagina propria em vez de rolar a tela). */
+.btn-link {
+  display: inline-flex;
+  align-items: center;
+  padding: 10px 16px;
+  border-radius: 4px;
+  font-size: 14px;
+  text-decoration: none;
+}
+
+/* ---- Detalhes por pergunta (distribuicao literal, estilo Google Forms) ---- */
+.filtros-segmentacao select {
+  min-width: 160px;
+}
+
+.acoes-filtros {
+  display: flex;
+  justify-content: flex-end;
+  margin-bottom: 12px;
+}
+
+.detalhe-bloco {
+  margin-bottom: 24px;
+}
+
+.detalhe-bloco h3 {
+  font-size: 15px;
+  border-bottom: 1px solid #eef0f3;
+  padding-bottom: 8px;
+  margin-bottom: 16px;
+}
+
+.pergunta-detalhe {
+  border: 1px solid #eef0f3;
+  border-radius: 8px;
+  padding: 16px;
+  margin-bottom: 16px;
+}
+
+.pergunta-detalhe h4 {
+  margin: 0 0 4px;
+  font-size: 14px;
+}
+
+.lista-texto-livre {
+  list-style: none;
+  padding: 0;
+  margin: 8px 0 0;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.lista-texto-livre li {
+  background: #f8f9fb;
+  border: 1px solid #eef0f3;
+  border-radius: 6px;
+  padding: 8px 12px;
+  font-size: 13px;
+}
+
+/* ---- Navegacao no header (RH Analytics + links de topo, ex: Usuarios) ---- */
+.app-header-nav {
+  display: flex;
+  align-items: center;
+  gap: 20px;
+}
+
+.app-header-link {
+  color: #d1d5db;
+  text-decoration: none;
+  font-size: 14px;
+}
+
+.app-header-link:hover {
+  color: #fff;
+}
+
+/* ---- Texto de abertura/consentimento do formulario publico (Fase A) ---- */
+.texto-abertura-formulario {
+  background: #f8f9fb;
+  border: 1px solid #eef0f3;
+  border-radius: 8px;
+  padding: 16px 20px;
+  margin: 16px 0;
+}
+
+.texto-abertura-formulario p {
+  margin: 0 0 10px;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.texto-abertura-formulario p:last-child {
+  margin-bottom: 0;
+}
