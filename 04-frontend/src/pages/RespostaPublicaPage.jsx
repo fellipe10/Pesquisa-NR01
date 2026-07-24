@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { useParams } from 'react-router-dom';
 import { api } from '../api/client';
 import { getDispositivoHash } from '../utils/dispositivo';
+import Carregando from '../components/Carregando';
 
 export default function RespostaPublicaPage() {
   const { linkToken } = useParams();
@@ -108,7 +109,7 @@ export default function RespostaPublicaPage() {
   }
 
   if (erro && !pesquisa) return <div className="center-box"><p className="error-msg">{erro}</p></div>;
-  if (!pesquisa) return <div className="center-box"><p>Carregando...</p></div>;
+  if (!pesquisa) return <div className="center-box"><Carregando texto="Carregando formulário..." /></div>;
 
   if (enviado) {
     return (
@@ -143,6 +144,23 @@ export default function RespostaPublicaPage() {
                 {pesquisa.responsavelTecnicoCrp ? ` — CRP ${pesquisa.responsavelTecnicoCrp}` : ''}
               </p>
             )}
+          </div>
+        )}
+
+        {etapa === 1 && (
+          <div className="metodologia-info">
+            <h3>Sobre a metodologia deste questionário</h3>
+            <p>
+              Este questionário foi desenvolvido com base em metodologias reconhecidas internacionalmente
+              para avaliação de fatores psicossociais no trabalho, alinhadas à NR-01, à NR-17 e à ISO 45003.
+            </p>
+            <p className="muted">
+              Embora não reproduza integralmente nenhum instrumento específico, sua elaboração foi
+              inspirada em modelos consolidados como o COPSOQ e o COPSOQ II, o ISTAS21, o HSE Management
+              Standards Indicator Tool, o Modelo Demanda-Controle-Apoio, o Modelo Esforço-Recompensa, a
+              ISO 45003, o Manual de Avaliação dos Fatores de Riscos Psicossociais Relacionados ao
+              Trabalho do Ministério do Trabalho e Emprego, e as Normas Regulamentadoras NR-01 e NR-17.
+            </p>
           </div>
         )}
 

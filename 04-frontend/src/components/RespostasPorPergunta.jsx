@@ -1,6 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { api } from '../api/client';
 import GraficoPizza from './GraficoPizza';
+import Carregando from './Carregando';
 
 // Paleta por opcao de resposta (nao por nivel de risco - aqui a cor identifica
 // a opcao literal, tipo "Nunca"/"Raramente"/"As vezes"/"Sempre", igual ao
@@ -130,7 +131,7 @@ export default function RespostasPorPergunta({ pesquisaId }) {
   }, [dados]);
 
   if (erro) return <p className="error-msg">{erro}</p>;
-  if (!dados) return <p>Carregando detalhes por pergunta...</p>;
+  if (!dados) return <Carregando texto="Carregando detalhes por pergunta..." />;
 
   return (
     <section className="card" id="detalhes-por-pergunta">

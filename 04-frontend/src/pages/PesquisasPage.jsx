@@ -5,6 +5,16 @@ import { api } from '../api/client';
 // Opcoes de prazo de resposta (Fase F) - o consultor pensa o prazo em dias
 // ("5 dias", "2 dias"), entao oferecemos atalhos comuns em vez de pedir
 // datas exatas. "" = sem prazo definido (encerramento so manual).
+const BADGE_STATUS = {
+  ATIVA: 'badge-ativa',
+  ENCERRADA: 'badge-encerrada',
+  RASCUNHO: 'badge-rascunho',
+};
+
+function BadgeStatus({ status }) {
+  return <span className={`badge ${BADGE_STATUS[status] || 'badge-encerrada'}`}>{status}</span>;
+}
+
 const OPCOES_DURACAO = [
   { valor: '', label: 'Sem prazo definido' },
   { valor: '2', label: '2 dias' },
@@ -77,7 +87,7 @@ export default function PesquisasPage() {
             {pesquisas.map((p) => (
               <tr key={p.id}>
                 <td>{p.nomeCiclo}</td>
-                <td>{p.status}</td>
+                <td><BadgeStatus status={p.status} /></td>
                 <td>{formatarPrazo(p)}</td>
                 <td><code className="link-token">{p.linkPublico}</code></td>
                 <td><Link to={`/pesquisas/${p.id}/dashboard`}>Dashboard</Link></td>

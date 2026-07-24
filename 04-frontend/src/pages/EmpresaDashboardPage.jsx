@@ -2,6 +2,13 @@ import { useEffect, useMemo, useState } from 'react';
 import { Link, useOutletContext } from 'react-router-dom';
 import { api } from '../api/client';
 import GraficoPizza from '../components/GraficoPizza';
+import Carregando from '../components/Carregando';
+
+const BADGE_STATUS = {
+  ATIVA: 'badge-ativa',
+  ENCERRADA: 'badge-encerrada',
+  RASCUNHO: 'badge-rascunho',
+};
 
 /** Escolhe a pesquisa mais relevante para o resumo: a ATIVA mais recente,
  * ou, se nao houver nenhuma ativa, a mais recente de qualquer status. */
@@ -239,9 +246,11 @@ export default function EmpresaDashboardPage() {
       {pesquisaDestaque && (
         <section className="card">
           <h2>{pesquisaDestaque.nomeCiclo}</h2>
-          <p className="muted">Status: {pesquisaDestaque.status}</p>
+          <p className="muted">
+            Status: <span className={`badge ${BADGE_STATUS[pesquisaDestaque.status] || 'badge-encerrada'}`}>{pesquisaDestaque.status}</span>
+          </p>
           {!dadosPesquisa ? (
-            <p>Carregando...</p>
+            <Carregando texto="Carregando dados da pesquisa..." />
           ) : (
             <>
               <GraficoPizza
@@ -256,7 +265,9 @@ export default function EmpresaDashboardPage() {
                 ]}
               />
               <p>
-                <Link to={`/pesquisas/${pesquisaDestaque.id}/dashboard`}>Ver dashboard completo desta pesquisa →</Link>
+                <Link to={`/pesquisas/${pesquisaDestaque.id}/dashboard`} className="btn-secundario btn-link">
+                  Ver dashboard completo desta pesquisa →
+                </Link>
               </p>
             </>
           )}

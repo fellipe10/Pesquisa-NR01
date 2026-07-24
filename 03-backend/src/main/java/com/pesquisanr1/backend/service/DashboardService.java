@@ -3,6 +3,7 @@ package com.pesquisanr1.backend.service;
 import com.pesquisanr1.backend.domain.empresa.Empresa;
 import com.pesquisanr1.backend.domain.pesquisa.Pesquisa;
 import com.pesquisanr1.backend.repository.ColaboradorRepository;
+import com.pesquisanr1.backend.repository.FavorabilidadePorDimensaoProjection;
 import com.pesquisanr1.backend.repository.RespostaItemRepository;
 import com.pesquisanr1.backend.repository.RespostaRepository;
 import com.pesquisanr1.backend.repository.RiscoPorDepartamentoProjection;
@@ -15,6 +16,8 @@ import com.pesquisanr1.backend.web.dashboard.DimensaoRiscoResponse;
 import com.pesquisanr1.backend.web.dashboard.PerguntaRiscoResponse;
 import com.pesquisanr1.backend.web.dashboard.RespostaDetalheResponse;
 import com.pesquisanr1.backend.web.dashboard.RespostasDetalhadasResponse;
+import java.util.Map;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -71,8 +74,12 @@ public class DashboardService {
         response.setRiscoGeralMedia(mediaGeral);
         response.setRiscoGeralNivel(classificar(mediaGeral));
 
+        Map<Long, FavorabilidadePorDimensaoProjection> favorabilidadePorBloco =
+                respostaItemRepository.favorabilidadePorDimensao(pesquisaId).stream()
+                        .collect(Collectors.toMap(FavorabilidadePorDimensaoProjection::getBlocoId, f -> f));
+
         response.setPorDimensao(respostaItemRepository.mediaRiscoPorDimensao(pesquisaId).stream()
-                .map(this::mapDimensao)
+                .map(p -> mapDimensao(p, favorabilidadePorBloco.get(p.getBlocoId())))
                 .toList());
 
         response.setPorDepartamento(respostaItemRepository.mediaRiscoPorDepartamento(pesquisaId).stream()
@@ -110,8 +117,16 @@ public class DashboardService {
         return new RespostasDetalhadasResponse(estrutura, respostas);
     }
 
-    private DimensaoRiscoResponse mapDimensao(RiscoPorDimensaoProjection p) {
-        return new DimensaoRiscoResponse(p.getBlocoId(), p.getNome(), p.getMedia(), classificar(p.getMedia()));
+    private DimensaoRiscoResponse mapDimensao(RiscoPorDimensaoProjection p, FavorabilidadePorDimensaoProjection favorabilidade) {
+        Double percentualOtimoBom = null;
+        Double percentualRegularRuim = null;
+        if (favorabilidade != null && favorabilidade.getTotal() != null && favorabilidade.getTotal() > 0) {
+            percentualOtimoBom = 100.0 * favorabilidade.getFavoraveis() / favorabilidade.getTotal();
+            percentualRegularRuim = 100.0 * favorabilidade.getDesfavoraveis() / favorabilidade.getTotal();
+        }
+        return new DimensaoRiscoResponse(
+                p.getBlocoId(), p.getNome(), p.getMedia(), classificar(p.getMedia()),
+                percentualOtimoBom, percentualRegularRuim);
     }
 
     private DepartamentoRiscoResponse mapDepartamento(RiscoPorDepartamentoProjection p) {

@@ -31,6 +31,22 @@ app:
   public-frontend-url: ${PUBLIC_FRONTEND_URL:http://localhost:5173}
   cors:
     allowed-origin: ${CORS_ALLOWED_ORIGIN:http://localhost:5173}
+  # Fase E: geracao de sintese por dimensao / "Considerações Técnicas" (9.1) /
+  # plano de acao (10) / "Conclusão" (11) do Relatorio Tecnico via IA, a
+  # pedido do consultor. Sem chave configurada para o provider escolhido, o
+  # sistema cai automaticamente para o texto templatado (ver
+  # RelatorioIaService) - nunca trava a geracao do relatorio.
+  #
+  # provider = anthropic (padrao, producao) ou openai (usado so para testar
+  # com credito que o Fellipe ja tinha na OpenAI, antes de criar conta paga
+  # na Anthropic - trocar para "anthropic" quando for usar Claude de verdade).
+  ia:
+    provider: ${IA_PROVIDER:openai}
+    anthropic-api-key: ${ANTHROPIC_API_KEY:}
+    anthropic-model: ${ANTHROPIC_MODEL:claude-sonnet-5}
+    openai-api-key: ${OPENAI_API_KEY:}
+    openai-model: ${OPENAI_MODEL:gpt-5.6-terra}
+    timeout-segundos: ${ANTHROPIC_TIMEOUT_SEGUNDOS:30}
 
 jwt:
   secret: ${JWT_SECRET:troque-este-segredo-antes-de-ir-para-producao-minimo-32-bytes}

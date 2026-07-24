@@ -17,6 +17,20 @@ public interface RespostaItemRepository extends JpaRepository<RespostaItem, Long
             + "group by b.id, b.nome, b.ordem order by b.ordem")
     List<RiscoPorDimensaoProjection> mediaRiscoPorDimensao(@Param("pesquisaId") Long pesquisaId);
 
+    /**
+     * Contagem de respostas favoraveis (valor 1-2) vs desfavoraveis (valor
+     * 3-4) por dimensao, para o par "Ótimo/Bom" / "Regular/Ruim" do
+     * dashboard - ver FavorabilidadePorDimensaoProjection para o porque.
+     */
+    @Query("select b.id as blocoId, b.nome as nome, "
+            + "sum(case when ri.valorNumerico <= 2 then 1L else 0L end) as favoraveis, "
+            + "sum(case when ri.valorNumerico >= 3 then 1L else 0L end) as desfavoraveis, "
+            + "count(ri) as total "
+            + "from RespostaItem ri join ri.pergunta p join p.bloco b join ri.resposta r "
+            + "where r.pesquisa.id = :pesquisaId and ri.valorNumerico is not null "
+            + "group by b.id, b.nome, b.ordem order by b.ordem")
+    List<FavorabilidadePorDimensaoProjection> favorabilidadePorDimensao(@Param("pesquisaId") Long pesquisaId);
+
     /** Media de risco por departamento de uma pesquisa (so considera respostas com departamento preenchido). */
     @Query("select r.departamento.id as departamentoId, r.departamento.nome as nome, avg(ri.valorNumerico) as media "
             + "from RespostaItem ri join ri.resposta r "

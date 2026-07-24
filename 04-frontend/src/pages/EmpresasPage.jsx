@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import Carregando from '../components/Carregando';
 
 export default function EmpresasPage() {
   const { isConsultor, usuario } = useAuth();
@@ -101,7 +102,7 @@ export default function EmpresasPage() {
 
       {erro && <div className="error-msg">{erro}</div>}
       {carregando ? (
-        <p>Carregando...</p>
+        <Carregando texto="Carregando empresas..." />
       ) : (
         <table className="data-table">
           <thead>

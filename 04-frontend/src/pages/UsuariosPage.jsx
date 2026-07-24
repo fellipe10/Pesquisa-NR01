@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { api } from '../api/client';
 import { useAuth } from '../context/AuthContext';
+import Carregando from '../components/Carregando';
 
 const PAPEL_LABEL = {
   CONSULTOR: 'Consultor (acesso total)',
@@ -162,7 +163,7 @@ export default function UsuariosPage() {
       {erro && <div className="error-msg">{erro}</div>}
 
       {carregando ? (
-        <p>Carregando...</p>
+        <Carregando texto="Carregando usuários..." />
       ) : (
         <table className="data-table">
           <thead>
@@ -184,7 +185,7 @@ export default function UsuariosPage() {
                   <td>{u.email}</td>
                   <td>{PAPEL_LABEL[u.papel] || u.papel}</td>
                   <td>{empresa ? (empresa.nomeFantasia || empresa.razaoSocial) : '—'}</td>
-                  <td>{u.ativo ? 'Ativo' : 'Inativo'}</td>
+                  <td><span className={`badge ${u.ativo ? 'badge-ativa' : 'badge-encerrada'}`}>{u.ativo ? 'Ativo' : 'Inativo'}</span></td>
                   <td>
                     {trocandoSenhaId === u.id ? (
                       <span className="form-row">

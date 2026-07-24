@@ -1,6 +1,8 @@
 package com.pesquisanr1.backend.service.report;
 
+import java.awt.BasicStroke;
 import java.awt.Color;
+import java.awt.Font;
 import java.io.ByteArrayOutputStream;
 import java.io.IOException;
 import java.io.UncheckedIOException;
@@ -25,13 +27,16 @@ import org.springframework.stereotype.Component;
 @Component
 public class GraficoImagemService {
 
-    // Mesma ideia de paleta por opcao/categoria usada em RespostasPorPergunta.jsx
-    // (PALETA_OPCOES) - mantem a cor consistente entre a tela e o relatorio.
+    // Paleta alinhada com o design system do frontend (indigo/teal como cores
+    // de marca, com tons de apoio para categorias adicionais) - mantem a
+    // identidade visual consistente entre a tela e o relatorio em Word.
     private static final Color[] PALETA = {
-            new Color(0x1a, 0x73, 0xe8), new Color(0xd9, 0x30, 0x25), new Color(0xf9, 0xab, 0x00),
-            new Color(0x1e, 0x8e, 0x3e), new Color(0x84, 0x30, 0xce), new Color(0x12, 0xb5, 0xcb),
-            new Color(0x79, 0x55, 0x48),
+            new Color(0x4f, 0x46, 0xe5), new Color(0x0d, 0x94, 0x88), new Color(0xf5, 0x9e, 0x0b),
+            new Color(0xdc, 0x26, 0x26), new Color(0x7c, 0x3a, 0xed), new Color(0x0e, 0xa5, 0xe9),
+            new Color(0x15, 0x80, 0x3d),
     };
+
+    private static final Color COR_TEXTO = new Color(0x1a, 0x1d, 0x29);
 
     /**
      * @param valoresPorLabel mapa rotulo -> contagem, na ordem em que deve
@@ -45,10 +50,19 @@ public class GraficoImagemService {
 
         JFreeChart chart = ChartFactory.createPieChart(null, dataset, true, false, false);
         chart.setBackgroundPaint(Color.WHITE);
+        chart.setAntiAlias(true);
+        chart.setTextAntiAlias(true);
 
         PiePlot plot = (PiePlot) chart.getPlot();
         plot.setBackgroundPaint(Color.WHITE);
         plot.setOutlineVisible(false);
+        plot.setShadowPaint(null);
+        plot.setInteriorGap(0.03);
+        // Contorno branco fino entre as fatias - visual "flat" mais limpo,
+        // em vez do contorno cinza padrao do JFreeChart.
+        plot.setSectionOutlinesVisible(true);
+        plot.setDefaultSectionOutlinePaint(Color.WHITE);
+        plot.setDefaultSectionOutlineStroke(new BasicStroke(2f));
         // Sem rotulo/callout em cima da fatia (poluia o grafico, ficava
         // sobreposto em fatias pequenas) - o rotulo + percentual aparece
         // so na legenda, reposicionada para baixo do grafico.
@@ -58,13 +72,15 @@ public class GraficoImagemService {
         int indiceCor = 0;
         for (String rotulo : valoresPorLabel.keySet()) {
             plot.setSectionPaint(rotulo, PALETA[indiceCor % PALETA.length]);
+            plot.setSectionOutlinePaint(rotulo, Color.WHITE);
             indiceCor++;
         }
 
         LegendTitle legenda = chart.getLegend();
         if (legenda != null) {
             legenda.setPosition(RectangleEdge.BOTTOM);
-            legenda.setItemFont(new java.awt.Font("SansSerif", java.awt.Font.PLAIN, 12));
+            legenda.setItemFont(new Font("SansSerif", Font.PLAIN, 12));
+            legenda.setBackgroundPaint(Color.WHITE);
         }
 
         try {

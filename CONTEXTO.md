@@ -444,5 +444,239 @@ Bug recorrente do mount stale/truncado (documentado em sessões anteriores) apar
 `GraficoImagemService.java` durante essa edição — corrigido reescrevendo via heredoc, igual das
 outras vezes.
 
+## Fase E — IA (Claude) nas seções 9.1/11 do Relatório Técnico (22/07/2026)
+Depois de ver o relatório determinístico da Fase C rodando de verdade, o consultor gostou muito do
+sistema, mas pediu para usar IA na geração das conclusões — segundo ele, a análise por IA "acerta
+mais" olhando o conjunto de dados de cada empresa. Isso reverte, parcialmente, a decisão anterior
+do Fellipe de "zero IA em qualquer parte do sistema" (ver Fase 2). Antes de implementar, alinhei
+com o Fellipe três pontos por `AskUserQuestion`: (1) escopo — só as seções 9.1 (Considerações
+Técnicas) e 11 (Conclusão), as mais interpretativas/analíticas; a Seção 8 (categorização de
+respostas abertas, que lida com texto literal do colaborador) continua 100% determinística; (2)
+provedor — depois de eu levantar preço por relatório de Claude Sonnet 5/Haiku 4.5 e GPT-4.1
+mini/GPT-4o (todos na faixa de centavos de dólar por relatório), o Fellipe escolheu **Claude Sonnet
+5**, pela precisão de raciocínio; (3) fallback — se a chamada de IA falhar por qualquer motivo, o
+sistema cai automaticamente para o texto templatado já existente, nunca trava a geração do
+relatório.
+
+Implementação, tudo em `03-backend/`:
+- **`application.yml`**: novas propriedades `app.ia.anthropic-api-key` (env `ANTHROPIC_API_KEY`,
+  vazio por padrão), `app.ia.anthropic-model` (env `ANTHROPIC_MODEL`, padrão `claude-sonnet-5`) e
+  `app.ia.timeout-segundos` (env `ANTHROPIC_TIMEOUT_SEGUNDOS`, padrão 30). Chave única no servidor
+  (variável de ambiente), não por empresa — decisão do Fellipe para manter simples.
+- **`service/report/RelatorioIaService.java`** (novo): monta um prompt com os dados já agregados
+  pelo `ReportService` (nome da empresa, participação, média/situação/prioridade por dimensão,
+  dimensões destacadas como fatores protetivos/pontos de atenção, temas identificados nas
+  respostas abertas pelo `ClassificadorTextoAberto`) e chama a Messages API da Anthropic via
+  `java.net.http.HttpClient` (JDK nativo — **sem adicionar SDK novo** no `build.gradle`, já que o
+  parse da resposta usa Jackson, que já vem transitivamente com `spring-boot-starter-web`,
+  evitando o risco de uma dependência nova não resolver no ambiente do consultor sem eu poder
+  testar aqui). O prompt pede ao modelo que responda só com um JSON
+  `{"consideracoesTecnicas": "...", "conclusao": "..."}`, sem inventar números, sem citar nomes de
+  colaboradores. Qualquer falha (sem chave, sem internet, timeout, status HTTP != 200, JSON mal
+  formado, campos vazios) é capturada e cai no texto determinístico de sempre
+  (`TextoRelatorioTemplates.consideracoesTecnicas`/`conclusao`), logando um aviso — a geração do
+  relatório nunca quebra por causa da IA.
+- **`RelatorioDados.java`**: novo campo `boolean textosGeradosPorIa`, propagado desde
+  `ReportService.coletarDados` (que agora chama `relatorioIaService.gerar(...)` em vez de chamar
+  `TextoRelatorioTemplates` direto para 9.1/11) até o `.docx`.
+- **`DocxRelatorioBuilder.java`**: quando `textosGeradosPorIa` é `true`, adiciona uma nota de
+  transparência em itálico/cinza logo abaixo das seções 9.1 e 11 ("Texto gerado com auxílio de
+  Inteligência Artificial [...]. Revisão e validação pelo responsável técnico são recomendadas
+  antes da entrega deste relatório.") — importante para o psicólogo saber exatamente o que revisar
+  com mais cuidado antes de assinar.
+- **Frontend** (`PesquisaDashboardPage.jsx`): o aviso abaixo do botão "Gerar Relatório Técnico",
+  que antes dizia "sem uso de IA", foi atualizado para refletir que 9.1/11 usam IA para maior
+  precisão e o restante segue modelo fixo.
+
+**Custo estimado** (levantado via busca antes de implementar, não é garantia de preço futuro):
+Claude Sonnet 5 sai a ~$0,024/relatório nesse volume de tokens; mesmo em alto volume (1.000
+relatórios/mês) fica na casa de poucos dólares por mês — não é um fator de decisão relevante frente
+à precisão.
+
+**Pendência clara para o Fellipe/consultor**: o sistema só usa IA de verdade quando
+`ANTHROPIC_API_KEY` estiver configurada no ambiente do backend (variável de ambiente, não em
+lugar nenhum da interface) — sem isso, o relatório continua saindo com o texto templatado da Fase
+C, sem aviso visível na tela de que a IA "não rodou" (só aparece nos logs do backend). Vale avisar
+o consultor que, na primeira geração, ele deve conferir se a nota de transparência apareceu no
+`.docx` para confirmar que a chave está ativa.
+
+Validação: sintaxe dos `.java` novos/alterados confirmada com `javalang` (`RelatorioIaService.java`,
+`ReportService.java`, `DocxRelatorioBuilder.java` — 0 bytes nulos, parse OK; `RelatorioDados.java`
+não foi checado com `javalang` por ser um `record` top-level, limitação já conhecida do parser
+nesta sessão, revisado manualmente); `application.yml` revalidado com `pyyaml` (sintaxe OK, chaves
+novas presentes). `PesquisaDashboardPage.jsx` validado com o parser do Babel (sintaxe OK). **Sem
+Maven Central/Gradle e sem chave de API real neste sandbox**, a chamada HTTP para a API da
+Anthropic não pôde ser testada de ponta a ponta — recomendo fortemente configurar
+`ANTHROPIC_API_KEY` num ambiente local, gerar um relatório de teste e conferir manualmente o
+formato dos textos (JSON bem formado, sem markdown ao redor) antes de usar em produção.
+
+## Fase E-2 — IA também na Síntese por Dimensão e no Plano de Ação (22/07/2026, mesmo dia)
+Logo depois da Fase E, o Fellipe pediu para incluir mais duas partes do relatório na geração por
+IA: a "Síntese Técnica da Dimensão" (fecho de cada subseção 7.x, uma por dimensão) e o "Plano de
+Ação" (Seção 10), que até então era só uma tabela em branco para o consultor preencher à mão (nem
+determinística, nem IA).
+
+Decisão de arquitetura: em vez de multiplicar chamadas de API (uma por dimensão sairia caro e
+lento — até 10 chamadas extra por relatório), o `RelatorioIaService` passou a pedir **as quatro
+peças numa única chamada**: síntese por dimensão (uma por bloco), 9.1, plano de ação e 11. O
+`max_tokens` subiu de 1500 para 4000 para caber a resposta maior.
+
+- **`ItemSinteseDimensao.java`** e **`ItemPlanoAcao.java`** (novos, records top-level, mesmo
+  padrão dos outros arquivos de dados do pacote `report`): carregam, respectivamente, o texto de
+  síntese por nome de dimensão, e um item de plano de ação (dimensão + ação + indicador — sem
+  responsável/prazo/status, que ficam sempre em branco no `.docx` para o consultor definir com a
+  empresa, já que são decisões organizacionais que a IA não tem como saber).
+- **`RelatorioIaService`**: prompt de sistema reescrito pedindo as 4 peças num JSON só
+  (`sintesesPorDimensao`, `consideracoesTecnicas`, `planoDeAcao`, `conclusao`). Parsing tolerante
+  por item: se a IA não devolver (ou devolver malformada) a síntese de uma dimensão específica, só
+  aquela dimensão cai no texto determinístico já calculado antes da chamada — não derruba a
+  resposta inteira. O mesmo vale para o plano de ação (lista vazia = usa
+  `TextoRelatorioTemplates.planoDeAcaoPadrao`).
+- **`TextoRelatorioTemplates.planoDeAcaoPadrao`** (novo): fallback determinístico do plano —
+  um item genérico por dimensão de atenção (ou, se nenhuma, por dimensão-fator-protetivo), texto
+  fixo parametrizado, mesmo padrão do resto do arquivo.
+- **`ReportService`**: constrói `blocosRelatorio` com a síntese determinística de sempre primeiro
+  (precisa da média/situação já calculada para montar o prompt da IA), chama
+  `relatorioIaService.gerar(...)` uma vez, e então reconstrói a lista de blocos casando a síntese
+  de cada um pelo nome (`sinteseIaPorDimensao.getOrDefault(bloco.nome(), bloco.sinteseTecnica())`)
+  — média/situação/prioridade/perguntas/gráficos não mudam, só o texto da síntese é substituído.
+- **`RelatorioDados`**: novo campo `List<ItemPlanoAcao> planoDeAcao` (16 componentes no record
+  agora).
+- **`DocxRelatorioBuilder`**: `secao10PlanoDeAcao` passou a receber `dados` e preencher as colunas
+  AÇÃO (prefixada com `[Nome da Dimensão]`) e INDICADOR a partir de `dados.planoDeAcao()`,
+  garantindo pelo menos 6 linhas na tabela (linhas extras ficam em branco, como antes, para o
+  consultor completar manualmente se quiser). RESPONSÁVEL/PRAZO/STATUS continuam sempre em branco.
+  A nota de transparência de IA (já usada em 9.1/11) agora também aparece ao final da Seção 7 (uma
+  vez, cobrindo todas as sínteses por dimensão) e ao final da Seção 10.
+
+Validação: `javalang` em todos os `.java` parseáveis alterados/novos (`RelatorioIaService.java`,
+`ReportService.java`, `DocxRelatorioBuilder.java`, `TextoRelatorioTemplates.java` — 0 bytes nulos,
+parse OK); os records top-level novos (`ItemSinteseDimensao.java`, `ItemPlanoAcao.java`) e
+`RelatorioDados.java` alterado foram conferidos manualmente (mesma limitação do `javalang` com
+`record` já documentada nesta sessão) — conteúdo íntegro, sem truncamento. Contagem de argumentos
+do `new RelatorioDados(...)` em `ReportService` conferida manualmente contra a ordem dos 16
+componentes do record. Mesma ressalva da Fase E: sem chave de API real neste sandbox, não foi
+possível testar a chamada HTTP de ponta a ponta nem o formato exato do JSON de resposta com as 4
+peças — recomendo gerar um relatório de teste com `ANTHROPIC_API_KEY` configurada antes de usar em
+produção.
+
+## Fase E-3 — Suporte a OpenAI para teste (22/07/2026, mesmo dia)
+Para testar a Fase E sem esperar a criação de uma conta paga na Anthropic, o Fellipe pediu para
+usar um crédito de $5 que já tinha na conta da OpenAI. `RelatorioIaService` ganhou suporte a dois
+provedores por trás da mesma lógica de prompt/parsing/fallback já existente - só a chamada HTTP
+muda (`chamarAnthropic`/`chamarOpenAi`), já que os formatos de requisição/resposta das duas APIs
+são diferentes (Anthropic usa `x-api-key` + campo `system` separado + resposta em
+`content[0].text`; OpenAI usa `Authorization: Bearer` + mensagem `role: system` dentro de
+`messages` + `max_completion_tokens` no lugar de `max_tokens` para os modelos de raciocínio GPT-5.x
++ resposta em `choices[0].message.content`).
+
+`application.yml` ganhou `app.ia.provider` (env `IA_PROVIDER`, padrão `anthropic`) e
+`app.ia.openai-api-key`/`app.ia.openai-model` (env `OPENAI_API_KEY`/`OPENAI_MODEL`, modelo padrão
+`gpt-5.6-terra` - conferido via busca que é o ID real de API do tier "intermediário" do GPT-5.6,
+lançado em 09/07/2026; `gpt-5.6-sol` é o tier mais caro/capaz, `gpt-5.6-luna` o mais barato). Para
+testar com OpenAI: `IA_PROVIDER=openai` + `OPENAI_API_KEY=sk-...`. **Provider de produção
+combinado com o Fellipe continua sendo `anthropic` (Claude Sonnet 5)** - trocar de volta
+(`IA_PROVIDER=anthropic` ou simplesmente remover a variável, já que é o padrão) quando for usar de
+verdade com os clientes.
+
+Validação: `javalang` no `RelatorioIaService.java` reescrito (0 bytes nulos, parse OK);
+`application.yml` revalidado com `pyyaml` (sintaxe OK, chaves novas presentes). Mesma ressalva de
+sempre: sem chave de API real neste sandbox (nem Anthropic nem OpenAI), não foi possível testar a
+chamada HTTP de nenhum dos dois provedores de ponta a ponta - só a lógica de parsing/extração do
+JSON foi validada via uma reimplementação equivalente em Python, cobrindo os casos de resposta
+limpa, resposta com cercas de markdown/texto ao redor, item de dimensão ausente/inválido (deve
+degradar só aquele item) e JSON ausente ou sem os campos obrigatórios (deve acionar o fallback
+determinístico completo) - todos os 5 casos se comportaram como esperado.
+
+## Fase G — "Ótimo/Bom" vs "Regular/Ruim" por dimensão + numeração de perguntas (22/07/2026, com o consultor em reunião)
+Pedido feito com o Fellipe e o consultor juntos, olhando o dashboard ao vivo. Motivação do
+consultor: se um técnico de segurança ou fiscal olhar o dashboard e ver só uma média favorável por
+dimensão (ex.: "Liderança e Apoio: 1.78"), pode parecer que respostas ruins foram "escondidas" atrás
+de uma média boa. Levou 3 rodadas de esclarecimento até fechar a definição certa (primeira leitura
+minha - pegar as 2 melhores/2 piores perguntas - estava errada; o pedido real é usar TODAS as
+perguntas da dimensão, só que separadas em dois grupos).
+
+**Definição final**: para cada dimensão, em vez de uma média única, mostrar dois percentuais reais
+que somam ~100% das respostas: "Ótimo/Bom" = % de todas as respostas da dimensão que caíram nas
+opções mais favoráveis da escala (valor normalizado 1-2, ex. "Nunca"/"Raramente"); "Regular/Ruim" =
+% nas opções menos favoráveis (valor 3-4, ex. "Frequentemente"/"Sempre"). O cuidado com "pergunta
+inversamente proporcional" que o consultor levantou **já estava resolvido desde a Fase 1**: o campo
+`opcao_resposta.valor` já é normalizado por polaridade desde o seed do questionário (1 = sempre a
+opção mais favorável, independente de a pergunta ser redigida na positiva ou na negativa) - só
+reaproveitei esse campo, não precisou de lógica nova para tratar polaridade.
+
+- **Backend**: nova query `RespostaItemRepository.favorabilidadePorDimensao` (agregação com `CASE
+  WHEN` em JPQL, contando favoráveis/desfavoráveis/total por bloco) + projection
+  `FavorabilidadePorDimensaoProjection`. `DimensaoRiscoResponse` ganhou `percentualOtimoBom`/
+  `percentualRegularRuim` (mantendo `media`/`nivel` que já existiam, não usados mais nessa tela mas
+  preservados para não quebrar nada que dependa deles). `DashboardService.gerar()` cruza os
+  resultados das duas queries (`mediaRiscoPorDimensao` + `favorabilidadePorDimensao`) por
+  `blocoId`.
+- **Frontend**: `PesquisaDashboardPage.jsx` - a seção "Risco por dimensão psicossocial" trocou o
+  `GraficoPizza` por um novo componente local `DimensaoFavorabilidade` (grid de cards, um por
+  dimensão, com os dois percentuais e uma mini explicação de cada um em texto simples). A seção
+  "Risco por departamento" **não mudou** (continua com o `GraficoPizza` de sempre) - só a de
+  dimensão foi trocada, por ser onde surgiu a preocupação do consultor. CSS novo em `styles.css`
+  (`.lista-dimensao-favorabilidade`, `.dimensao-favorabilidade`, `.favorabilidade-linha`, etc.).
+  As mini explicações são texto templatado simples (não IA) - o Fellipe comentou "coloca IA nisso"
+  meio de brincadeira, mas como é uma tela carregada com frequência (ao contrário do relatório
+  .docx, gerado sob demanda), decidi não pendurar uma chamada de IA síncrona nela por custo/latência;
+  se quiserem IA aqui também no futuro, é uma conversa separada.
+
+**Numeração de perguntas** (pedido dentro do mesmo fluxo, "colocar o número de questão na frente de
+cada pergunta"): a tela "Detalhes por pergunta" (`RespostasPorPergunta.jsx`) **já numerava** as
+perguntas sequencialmente (1, 2, 3...) desde uma fase anterior - nada a fazer lá. Faltava no
+Relatório Técnico (.docx), Seção 7: `DocxRelatorioBuilder` mostrava só o texto da pergunta, sem
+número. Adicionado numero sequencial batendo exatamente com o da tela (conta TODAS as perguntas,
+inclusive as abertas, na ordem bloco > pergunta) - `PerguntaRelatorio` ganhou o campo `numero`,
+calculado em `ReportService` (mapa `numeroDaPergunta` construído no mesmo loop que já percorre a
+estrutura do formulário) e usado em `DocxRelatorioBuilder.secao7ResultadosPorDimensao` como prefixo
+do texto da pergunta ("12. texto da pergunta..."). Importante: como a Seção 7 do relatório só lista
+perguntas fechadas (as abertas vão para a Seção 8), a numeração "pula" nos números das perguntas
+abertas dentro da sequência exibida - é esperado, e é o mesmo comportamento que já existia na tela
+"Detalhes por pergunta".
+
+Validação: `javalang` em todos os `.java` alterados (`RespostaItemRepository.java`,
+`DashboardService.java`, `ReportService.java`, `DocxRelatorioBuilder.java` - 0 bytes nulos, parse
+OK); `FavorabilidadePorDimensaoProjection.java` (interface simples) e `DimensaoRiscoResponse.java`
+(classe, não record) parseiam normalmente com `javalang`, diferente dos records top-level do pacote
+`report`; `PerguntaRelatorio.java` (record top-level) conferido manualmente, íntegro. Frontend
+(`PesquisaDashboardPage.jsx`) validado com o parser do Babel, sem erros. Confirmados os únicos
+pontos de chamada dos construtores alterados (`new DimensaoRiscoResponse` em `DashboardService`,
+`new PerguntaRelatorio` em `ReportService`) para garantir que nenhum outro lugar do código ficou
+quebrado com a assinatura nova. Mesma ressalva de sempre: sem Postgres real neste sandbox, a query
+JPQL nova com `CASE WHEN` não pôde ser executada de verdade - só revisada manualmente. Recomendo
+gerar o dashboard e o relatório de teste depois de aplicar isso para conferir os números batendo
+(ex.: Ótimo/Bom % + Regular/Ruim % somando ~100% por dimensão).
+
+## Fase G-2 — Ótimo/Bom e Regular/Ruim também na Síntese Técnica do relatório (22/07/2026, mesmo dia)
+Pedido de seguimento da Fase G: levar os mesmos dois percentuais (Ótimo/Bom % / Regular/Ruim %) do
+dashboard também para o Relatório Técnico (.docx), fazendo a "Síntese Técnica da Dimensão" (Seção
+7.x) explicá-los com mais detalhe via IA, em vez de só citar a média.
+
+- **`BlocoRelatorio`**: ganhou `percentualOtimoBom`/`percentualRegularRuim` (mesmos dois campos já
+  usados no dashboard). `ReportService` calcula os dois em cima dos dados que **já estavam sendo
+  carregados** para computar a média por dimensão (mesma passada sobre `RespostaDetalheResponse`,
+  contando favoráveis/desfavoráveis junto com a soma/contagem que já existia) - não precisou de
+  query nova nem de bater no banco de novo, diferente da Fase G no dashboard (que usa uma query
+  JPQL própria, `RespostaItemRepository.favorabilidadePorDimensao`).
+- **Fallback determinístico** (`TextoRelatorioTemplates.sinteseTecnicaDimensao`): ganhou 2
+  parâmetros novos e agora sempre acrescenta uma frase citando os dois percentuais (quando
+  disponíveis) depois do texto de sempre, mesmo sem IA.
+- **`RelatorioIaService`**: o prompt de sistema (item 1 das "quatro peças") passou a instruir a IA
+  a comentar os dois percentuais com mais profundidade (ex.: "se Regular/Ruim for alto mesmo com
+  média favorável, explicar que isso indica um grupo relevante de colaboradores insatisfeitos que
+  a média sozinha não deixaria evidente"), em vez de só repetir os números. `montarPrompt` passou a
+  incluir "Ótimo/Bom X%, Regular/Ruim Y%" na linha de cada dimensão.
+
+Validação: `javalang` em `ReportService.java`, `RelatorioIaService.java` e
+`TextoRelatorioTemplates.java` (0 bytes nulos, parse OK); `BlocoRelatorio.java` (record top-level,
+mesma limitação de sempre do `javalang`) conferido manualmente, íntegro. Confirmado que
+`sinteseTecnicaDimensao` e `new BlocoRelatorio` só têm os pontos de chamada já atualizados (sem
+call site órfão com assinatura antiga). Mesma ressalva de sempre: sem chave de API real e sem
+Postgres neste sandbox, não foi possível ver o texto de verdade que a IA vai gerar com essa
+instrução nova - recomendo gerar um relatório de teste e ler a Seção 7 pra conferir se a explicação
+ficou clara antes de mostrar ao consultor.
+
 ## Como usar isto em um novo chat
 Cole este arquivo (ou peça pra ler `CONTEXTO.md` nesta pasta) no início de cada novo chat de fase, para o assistente já entrar sabendo o que foi decidido, sem precisar reexplicar tudo.

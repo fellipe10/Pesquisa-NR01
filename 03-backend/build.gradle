@@ -42,6 +42,12 @@ dependencies {
     // isso nao ha como "printar" os graficos React (CSS) num documento Word.
     implementation 'org.jfree:jfreechart:1.5.4'
 
+    // Carrega variaveis de .env (na raiz de 03-backend) para dentro do Spring
+    // Environment, para as chaves/segredos (ex: OPENAI_API_KEY) nunca
+    // precisarem ir hardcoded no application.yml nem serem commitadas -
+    // .env ja esta no .gitignore. Ver .env.example para a lista de variaveis.
+    implementation 'me.paulschwarz:spring-dotenv:4.0.0'
+
     testImplementation 'org.springframework.boot:spring-boot-starter-test'
     testImplementation 'org.springframework.security:spring-security-test'
 }

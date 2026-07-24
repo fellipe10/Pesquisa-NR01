@@ -11,7 +11,7 @@ export default function DetalhesPorPerguntaPage() {
 
   return (
     <div>
-      <p><Link to={`/pesquisas/${pesquisaId}/dashboard`}>&larr; Voltar ao dashboard</Link></p>
+      <p><Link to={`/pesquisas/${pesquisaId}/dashboard`} className="link-voltar">&larr; Voltar ao dashboard</Link></p>
       <h1>Detalhes por pergunta</h1>
       <RespostasPorPergunta pesquisaId={pesquisaId} />
     </div>

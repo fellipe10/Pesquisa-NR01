@@ -22,11 +22,14 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 
 /**
- * Fase C: monta os dados e gera o "RELATORIO TECNICO FINAL" (.docx) a partir
- * dos resultados de uma pesquisa - sem nenhuma chamada de IA/LLM, decisao
- * explicita do Fellipe (o sistema precisa substituir o fluxo manual do
- * consultor de colar respostas no GPT, nao reproduzi-lo). Tudo aqui e
- * calculo/agregacao determinística + texto templatado (ver TextoRelatorio*).
+ * Fase C/E: monta os dados e gera o "RELATORIO TECNICO FINAL" (.docx) a
+ * partir dos resultados de uma pesquisa. A maior parte e calculo/agregacao
+ * determinística + texto templatado (ver TextoRelatorio*, decisao original
+ * do Fellipe de nao depender de IA para o sistema como um todo). A partir
+ * da Fase E, as secoes 9.1 e 11 (as mais interpretativas do relatorio) sao
+ * geradas via IA (Claude, ver RelatorioIaService), a pedido do consultor -
+ * com fallback automatico para o texto templatado se a IA nao estiver
+ * disponivel.
  */
 @Service
 @RequiredArgsConstructor
@@ -45,6 +48,7 @@ public class ReportService {
     private final ColaboradorRepository colaboradorRepository;
     private final GraficoImagemService graficoImagemService;
     private final ClassificadorTextoAberto classificadorTextoAberto;
+    private final RelatorioIaService relatorioIaService;
 
     @Transactional(readOnly = true)
     public byte[] gerarRelatorio(Long pesquisaId) throws IOException {
@@ -78,14 +82,23 @@ public class ReportService {
         Map<Long, String> textoDaPergunta = new LinkedHashMap<>();
         Map<Long, List<OpcaoRespostaResponse>> opcoesDaPergunta = new LinkedHashMap<>();
         Map<Long, Short> valorDaOpcao = new LinkedHashMap<>();
+        // Numero sequencial da pergunta no questionario inteiro (1, 2, 3...),
+        // contando TODAS as perguntas (inclusive abertas) na ordem bloco >
+        // pergunta - mesma numeracao da tela "Detalhes por pergunta"
+        // (RespostasPorPergunta.jsx), pedido do consultor para "pergunta 12"
+        // significar a mesma coisa em toda parte do sistema.
+        Map<Long, Integer> numeroDaPergunta = new LinkedHashMap<>();
 
+        int contadorPergunta = 0;
         for (BlocoResponse bloco : estrutura) {
             nomeDoBloco.put(bloco.getId(), bloco.getNome());
             for (PerguntaResponse pergunta : bloco.getPerguntas()) {
+                contadorPergunta++;
                 blocoDaPergunta.put(pergunta.getId(), bloco.getId());
                 tipoDaPergunta.put(pergunta.getId(), pergunta.getTipo());
                 textoDaPergunta.put(pergunta.getId(), pergunta.getTexto());
                 opcoesDaPergunta.put(pergunta.getId(), pergunta.getOpcoes());
+                numeroDaPergunta.put(pergunta.getId(), contadorPergunta);
                 for (OpcaoRespostaResponse opcao : pergunta.getOpcoes()) {
                     valorDaOpcao.put(opcao.getId(), opcao.getValor());
                 }
@@ -99,6 +112,16 @@ public class ReportService {
         List<String> textosAbertos = new ArrayList<>();
         Map<Long, Double> somaPorBloco = new LinkedHashMap<>();
         Map<Long, Integer> contagemPorBloco = new LinkedHashMap<>();
+        // Contagem de respostas favoraveis (valor 1-2) vs desfavoraveis
+        // (valor 3-4) por dimensao - mesma logica do dashboard
+        // (RespostaItemRepository.favorabilidadePorDimensao), so que
+        // calculada aqui em memoria a partir dos dados ja carregados, sem
+        // query nova. Pedido do consultor: a sintese tecnica de cada
+        // dimensao (7.x) tambem deve citar esses dois percentuais reais, em
+        // vez de so a media, pelo mesmo motivo do dashboard (nao "esconder"
+        // quem respondeu mal atras de uma media favoravel).
+        Map<Long, Integer> favoraveisPorBloco = new LinkedHashMap<>();
+        Map<Long, Integer> desfavoraveisPorBloco = new LinkedHashMap<>();
 
         for (RespostaDetalheResponse r : respostas) {
             Long perguntaId = r.getPerguntaId();
@@ -120,6 +143,11 @@ public class ReportService {
             if (valor != null && blocoId != null) {
                 somaPorBloco.merge(blocoId, (double) valor, Double::sum);
                 contagemPorBloco.merge(blocoId, 1, Integer::sum);
+                if (valor <= 2) {
+                    favoraveisPorBloco.merge(blocoId, 1, Integer::sum);
+                } else {
+                    desfavoraveisPorBloco.merge(blocoId, 1, Integer::sum);
+                }
             }
         }
 
@@ -127,11 +155,18 @@ public class ReportService {
         // graficos/interpretacao por pergunta e sintese tecnica templatada).
         List<BlocoRelatorio> blocosRelatorio = new ArrayList<>();
         for (BlocoResponse bloco : estrutura) {
-            Double media = contagemPorBloco.getOrDefault(bloco.getId(), 0) > 0
-                    ? somaPorBloco.get(bloco.getId()) / contagemPorBloco.get(bloco.getId())
+            int totalRespostasBloco = contagemPorBloco.getOrDefault(bloco.getId(), 0);
+            Double media = totalRespostasBloco > 0
+                    ? somaPorBloco.get(bloco.getId()) / totalRespostasBloco
                     : null;
             String situacao = ClassificacaoRisco.situacao(media);
             String prioridade = ClassificacaoRisco.prioridade(media);
+            Double percentualOtimoBom = totalRespostasBloco > 0
+                    ? 100.0 * favoraveisPorBloco.getOrDefault(bloco.getId(), 0) / totalRespostasBloco
+                    : null;
+            Double percentualRegularRuim = totalRespostasBloco > 0
+                    ? 100.0 * desfavoraveisPorBloco.getOrDefault(bloco.getId(), 0) / totalRespostasBloco
+                    : null;
 
             List<PerguntaRelatorio> perguntasRelatorio = new ArrayList<>();
             for (PerguntaResponse pergunta : bloco.getPerguntas()) {
@@ -168,15 +203,18 @@ public class ReportService {
                             opcaoMaisVotada, percentualMaisVotada, percentualAltoRisco);
                 }
 
-                perguntasRelatorio.add(new PerguntaRelatorio(pergunta.getTexto(), graficoPng, interpretacao));
+                int numero = numeroDaPergunta.getOrDefault(pergunta.getId(), 0);
+                perguntasRelatorio.add(new PerguntaRelatorio(numero, pergunta.getTexto(), graficoPng, interpretacao));
             }
 
             String sinteseTecnica = media != null
-                    ? TextoRelatorioTemplates.sinteseTecnicaDimensao(bloco.getNome(), media, situacao)
+                    ? TextoRelatorioTemplates.sinteseTecnicaDimensao(
+                            bloco.getNome(), media, situacao, percentualOtimoBom, percentualRegularRuim)
                     : "Não houve respostas suficientes nesta dimensão para calcular uma média neste ciclo.";
 
             blocosRelatorio.add(new BlocoRelatorio(
-                    bloco.getNome(), media, situacao, prioridade, perguntasRelatorio, sinteseTecnica));
+                    bloco.getNome(), media, situacao, prioridade, percentualOtimoBom, percentualRegularRuim,
+                    perguntasRelatorio, sinteseTecnica));
         }
 
         // Dimensoes destacadas nos paragrafos templatados (9.1/11): melhores =
@@ -218,15 +256,39 @@ public class ReportService {
                 new AmostraCategoria("Faixa Etária dos Participantes",
                         graficoImagemService.gerarPizzaPng(contarPor(amostraBruta, RespostaAmostraProjection::getFaixaEtariaDescricao), 420, 320)));
 
-        String consideracoesTecnicas = TextoRelatorioTemplates.consideracoesTecnicas(melhoresDimensoes, dimensoesAtencao);
-        String conclusaoTexto = TextoRelatorioTemplates.conclusao(melhoresDimensoes, dimensoesAtencao);
+        // Fase E: síntese por dimensão (7.x) / 9.1 / plano de ação (10) / 11
+        // via IA (Claude), numa única chamada, com fallback automático para o
+        // texto templatado se a chave não estiver configurada ou a chamada
+        // falhar - ver RelatorioIaService.
+        RelatorioIaService.TextosGerados textosIa = relatorioIaService.gerar(
+                empresa.getNomeFantasia() != null ? empresa.getNomeFantasia() : empresa.getRazaoSocial(),
+                totalColaboradores, totalRespondentes, taxaParticipacao,
+                blocosRelatorio, melhoresDimensoes, dimensoesAtencao,
+                qualitativo.aspectosPositivos(), qualitativo.pontosDeAtencao());
+
+        // Substitui a sintese tecnica (deterministica ate aqui) pela versao
+        // da IA quando disponivel, casando pelo nome do bloco - degrada por
+        // dimensao caso a IA nao tenha devolvido aquela em especifico (ver
+        // RelatorioIaService.lerSintesesPorDimensao). Nao afeta media/
+        // situacao/prioridade/perguntas, ja calculados/desenhados antes.
+        Map<String, String> sinteseIaPorDimensao = new LinkedHashMap<>();
+        for (ItemSinteseDimensao item : textosIa.sintesesPorDimensao()) {
+            sinteseIaPorDimensao.put(item.dimensao(), item.sintese());
+        }
+        List<BlocoRelatorio> blocosFinal = blocosRelatorio.stream()
+                .map(bloco -> new BlocoRelatorio(
+                        bloco.nome(), bloco.media(), bloco.situacao(), bloco.prioridade(),
+                        bloco.percentualOtimoBom(), bloco.percentualRegularRuim(), bloco.perguntas(),
+                        sinteseIaPorDimensao.getOrDefault(bloco.nome(), bloco.sinteseTecnica())))
+                .toList();
 
         return new RelatorioDados(
                 empresa, pesquisa, totalColaboradores, totalRespondentes, taxaParticipacao,
-                graficoParticipacao, amostraCategorias, blocosRelatorio,
+                graficoParticipacao, amostraCategorias, blocosFinal,
                 melhoresDimensoes, dimensoesAtencao,
                 qualitativo.aspectosPositivos(), qualitativo.pontosDeAtencao(),
-                consideracoesTecnicas, conclusaoTexto);
+                textosIa.consideracoesTecnicas(), textosIa.conclusao(), textosIa.planoDeAcao(),
+                textosIa.geradoPorIa());
     }
 
     /** Conta ocorrencias por valor (ignorando nulos/vazios) preservando a ordem de primeira aparicao. */

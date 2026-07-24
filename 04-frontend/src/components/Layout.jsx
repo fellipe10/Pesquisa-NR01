@@ -8,11 +8,15 @@ export default function Layout() {
     <div className="app-shell">
       <header className="app-header">
         <div className="app-header-nav">
-          <Link to="/empresas" className="brand">RH Analytics</Link>
+          <Link to="/empresas" className="brand">
+            <span className="brand-mark">RH</span>
+            RH Analytics
+          </Link>
           {isConsultor && <Link to="/usuarios" className="app-header-link">Usuários</Link>}
         </div>
         {usuario && (
           <div className="user-box">
+            <span className="user-avatar">{usuario.email.slice(0, 1).toUpperCase()}</span>
             <span>{usuario.email} ({usuario.papel})</span>
             <button onClick={logout}>Sair</button>
           </div>

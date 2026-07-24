@@ -46,8 +46,19 @@ public final class TextoRelatorioTemplates {
         return texto.toString();
     }
 
-    /** Sintese tecnica de uma dimensao (final de cada subsecao 7.x). */
-    public static String sinteseTecnicaDimensao(String nomeDimensao, double media, String situacao) {
+    /**
+     * Sintese tecnica de uma dimensao (final de cada subsecao 7.x). Fase G:
+     * alem da media, cita explicitamente os percentuais de respostas
+     * favoraveis (Ótimo/Bom) e desfavoraveis (Regular/Ruim) - mesmos dois
+     * numeros mostrados no dashboard - para deixar claro que respostas
+     * menos favoraveis nao ficam "escondidas" atras de uma media boa.
+     * percentualOtimoBom/percentualRegularRuim podem vir null (dimensao sem
+     * respostas suficientes para calcular; nesse caso o metodo nem e
+     * chamado - ver ReportService), entao aqui so cobre o caso com dados.
+     */
+    public static String sinteseTecnicaDimensao(
+            String nomeDimensao, double media, String situacao,
+            Double percentualOtimoBom, Double percentualRegularRuim) {
         String qualificador;
         if (situacao.equals("Muito Favorável")) {
             qualificador = "consistentemente favorável";
@@ -58,10 +69,23 @@ public final class TextoRelatorioTemplates {
         } else {
             qualificador = "concentrada em respostas de maior risco, exigindo atenção prioritária";
         }
-        return String.format(PT_BR,
-                "A análise da dimensão \"%s\" (média %.1f, em escala de 1 a 4) revela uma percepção %s por parte "
-                        + "dos colaboradores. %s",
-                nomeDimensao, media, qualificador, recomendacaoPorSituacao(situacao));
+        String prioridade = ClassificacaoRisco.prioridade(media);
+        String fraseResultado = String.format(PT_BR,
+                "A dimensão \"%s\" apresentou média de %.2f, classificação %s e prioridade %s.",
+                nomeDimensao, media, situacao, prioridade.toLowerCase(PT_BR));
+        String textoBase = fraseResultado + " " + String.format(PT_BR,
+                "A análise revela uma percepção %s por parte dos colaboradores (escala de 1 a 4). %s",
+                qualificador, recomendacaoPorSituacao(situacao));
+        if (percentualOtimoBom == null || percentualRegularRuim == null) {
+            return textoBase;
+        }
+        String textoFavorabilidade = String.format(PT_BR,
+                " Em termos absolutos, %.0f%% das respostas desta dimensão ficaram concentradas nas opções mais "
+                        + "favoráveis da escala (Ótimo/Bom), enquanto %.0f%% ficaram nas opções que indicam maior "
+                        + "frequência do fator avaliado (Regular/Ruim) - números apresentados separadamente, e não "
+                        + "apenas como média, justamente para não diluir eventuais respostas menos favoráveis.",
+                percentualOtimoBom, percentualRegularRuim);
+        return textoBase + textoFavorabilidade;
     }
 
     private static String recomendacaoPorSituacao(String situacao) {
@@ -134,6 +158,29 @@ public final class TextoRelatorioTemplates {
                             + "bem como o monitoramento contínuo de sua eficácia.");
         }
         return texto.toString();
+    }
+
+    /**
+     * Fallback determinístico do Plano de Ação (Secao 10), usado quando a IA
+     * nao esta configurada ou falha (ver RelatorioIaService). Um item por
+     * dimensao de atencao (ou, se nenhuma, um item de manutencao por
+     * dimensao destacada como fator protetivo) - texto generico, ja que sem
+     * IA nao ha como sugerir uma acao especifica por empresa.
+     */
+    public static List<ItemPlanoAcao> planoDeAcaoPadrao(List<String> dimensoesAtencao, List<String> melhoresDimensoes) {
+        if (!dimensoesAtencao.isEmpty()) {
+            return dimensoesAtencao.stream()
+                    .map(dimensao -> new ItemPlanoAcao(dimensao,
+                            "Elaborar e implementar ações preventivas específicas para esta dimensão, a definir "
+                                    + "pelo consultor em conjunto com a empresa.",
+                            "Redução da média desta dimensão no próximo ciclo de avaliação."))
+                    .toList();
+        }
+        return melhoresDimensoes.stream()
+                .map(dimensao -> new ItemPlanoAcao(dimensao,
+                        "Manter e reforçar as práticas atuais relacionadas a esta dimensão.",
+                        "Média da dimensão mantida em nível Favorável ou superior no próximo ciclo."))
+                .toList();
     }
 
     private static String listar(List<String> itens) {
