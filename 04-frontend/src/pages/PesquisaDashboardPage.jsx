@@ -71,21 +71,21 @@ function DimensaoFavorabilidade({ dimensao }) {
     <div className="dimensao-favorabilidade">
       <h3>{dimensao.nome}</h3>
       <div className="favorabilidade-linha favorabilidade-bom">
-        <span className="favorabilidade-percentual">{bom.toFixed(0)}%</span>
+        <span className="favorabilidade-percentual">{bom.toFixed(1)}%</span>
         <div>
           <strong>Ótimo/Bom</strong>
           <p className="muted">
-            {bom.toFixed(0)}% das respostas desta dimensão ficaram nas opções mais favoráveis da escala
+            {bom.toFixed(1)}% das respostas desta dimensão ficaram nas opções mais favoráveis da escala
             (ex.: "Nunca"/"Raramente"), já com a polaridade de cada pergunta corrigida.
           </p>
         </div>
       </div>
       <div className="favorabilidade-linha favorabilidade-ruim">
-        <span className="favorabilidade-percentual">{ruim.toFixed(0)}%</span>
+        <span className="favorabilidade-percentual">{ruim.toFixed(1)}%</span>
         <div>
           <strong>Regular/Ruim</strong>
           <p className="muted">
-            {ruim.toFixed(0)}% das respostas ficaram nas opções que indicam maior frequência do fator
+            {ruim.toFixed(1)}% das respostas ficaram nas opções que indicam maior frequência do fator
             avaliado (ex.: "Frequentemente"/"Sempre"), merecendo atenção da gestão.
           </p>
         </div>

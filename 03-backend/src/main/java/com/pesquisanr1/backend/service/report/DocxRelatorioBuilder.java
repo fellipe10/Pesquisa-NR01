@@ -41,9 +41,9 @@ class DocxRelatorioBuilder {
     private static final DateTimeFormatter DATA_BR = DateTimeFormatter.ofPattern("dd/MM/yyyy");
     private static final Locale PT_BR = Locale.forLanguageTag("pt-BR");
 
-    // Paleta alinhada com o design system do frontend (indigo + neutros).
-    private static final String COR_PRIMARIA = "4F46E5";
-    private static final String COR_PRIMARIA_ESCURA = "4338CA";
+    // Paleta alinhada com o design system do frontend (verde + neutros).
+    private static final String COR_PRIMARIA = "16A34A";
+    private static final String COR_PRIMARIA_ESCURA = "15803D";
     private static final String COR_TEXTO = "1A1D29";
     private static final String COR_TEXTO_MUTED = "64697B";
     private static final String COR_BORDA = "D9DCE6";
@@ -254,7 +254,7 @@ class DocxRelatorioBuilder {
         banner.setInsideVBorder(XWPFTable.XWPFBorderType.NONE, 0, 0, COR_BRANCO);
 
         XWPFTableCell bannerCelula = banner.getRow(0).getCell(0);
-        bannerCelula.setColor(COR_PRIMARIA_ESCURA);
+        bannerCelula.setColor(COR_MUITO_FAVORAVEL);
         XWPFParagraph pTitulo = bannerCelula.getParagraphs().get(0);
         pTitulo.setAlignment(ParagraphAlignment.CENTER);
         pTitulo.setSpacingBefore(500);
@@ -272,7 +272,7 @@ class DocxRelatorioBuilder {
         XWPFRun rSubtitulo = pSubtitulo.createRun();
         rSubtitulo.setFontSize(13);
         rSubtitulo.setFontFamily("Calibri");
-        rSubtitulo.setColor("E0E7FF");
+        rSubtitulo.setColor("DCFCE7");
         rSubtitulo.setText("Investigação Psicossocial Organizacional — Metodologia DHI® (MDIPO)");
 
         XWPFParagraph titulo3 = doc.createParagraph();
